@@ -1,0 +1,231 @@
+{
+    "meta": {
+        "name": "Paste and Play Report Template",
+        "version": "1.0",
+        "description": "General workbook specification for generating paste-and-play Excel reports with raw data",
+        "author": "Zemog92"
+    },
+    "workbook": {
+        "default_sheet_prefix": "Sheet",
+        "freeze_default_header_row": true,
+        "table_style": "Table Style Medium 2",
+        "use_excel_tables": true,
+        "protect_formula_sheets": false,
+        "calc_mode": "auto"
+    },
+    "data_sources": {
+        "primary": {
+            "source_type": "fake_data_spec",
+            "sheet_name": "Data",
+            "table_name": "DataTable",
+            "start_row": 0,
+            "start_col": 0,
+            "include_header": true,
+            "allow_user_paste": true,
+            "columns": [
+                {
+                    "name": "Region",
+                    "type": "categorical",
+                    "required": true,
+                    "values": ["UK", "Ireland", "EMEA", "Americas", "APAC"],
+                    "distribution": {"type": "weighted_choice", "weights": [30, 10, 25, 20, 15]},
+                    "format": {"text_case": "title"}
+                },
+                {
+                    "name": "Business Unit",
+                    "type": "categorical",
+                    "required": true,
+                    "values": ["Finance", "Operations", "Technology", "Sales", "Risk", "HR"],
+                    "distribution": {"type": "choice"},
+                    "format": {"text_case": "title"}
+                },
+                {
+                    "name": "Client",
+                    "type": "string",
+                    "required": false,
+                    "pattern": "{{company_prefix}} {{suffix}}",
+                    "components": {
+                        "company_prefix": ["Acme", "Globex", "Initech", "Umbrella", "Soylent"],
+                        "suffix": ["Inc.", "LLC", "Ltd.", "Corp.", "Group"]
+                    },
+                    "format": {"text_case": "title"}
+                },
+                {
+                    "name": "Policy ID",
+                    "type": "string",
+                    "required": true,
+                    "pattern": "POL-{{yyyy}}{{mm}}-{{sequence:4}}"
+                },
+                {
+                    "name": "Date",
+                    "type": "date",
+                    "required": true,
+                    "range": {"start": "2025-01-01", "end": "2025-12-31"},
+                    "format": "yyyy-mm-dd"
+                },
+                {
+                    "name": "Status",
+                    "type": "categorical",
+                    "required": true,
+                    "values": ["Active", "Pending", "Expired", "Cancelled"],
+                    "distribution": {"type": "weighted_choice", "weights": [25, 35, 30, 10]}
+                },
+            {
+                    "name": "Revenue",
+                    "type": "number",
+                    "required": true,
+                    "range": {"min": 1000, "max": 100000},
+                    "format": {"num_format": "#,##0.00"}
+            },
+            {
+                    "name": "Units",
+                    "type": "integer",
+                    "required": true,
+                    "range": {"min": 1, "max": 1000},
+                    "format": "0"
+            },
+            {
+                    "name": "Margin %",
+                    "type": "percent",
+                    "required": false,
+                    "range": {"min": 0, "max": 0.45},
+                    "format": {"number_format": "0.00%"}
+            },
+            {
+                    "name": "Notes",
+                    "type": "string",
+                    "required": false,
+                    "pattern": "{{lorem:sentence}}",
+                    "format": {"text_case": "sentence"}
+            }
+            ], 
+            "row_count": 250,
+            "seed": 42,
+            "null_rates": {
+                "Client": 0.1,
+                "Margin %": 0.2,
+                "Notes": 0.3
+            },
+            "derived_columns": [
+                {
+                    "name": "Revenue per Unit",
+                    "type": "number",
+                    "formula": "=IFERROR([@[Revenue]]/[@[Units]], 0)",
+                    "format": {"num_format": "#,##0.00"}
+                }
+            ]   
+        }
+    },
+    "sheets": [
+        {
+            "name": "Instructions",
+            "type": "static",
+            "tab_color": "#1F4E78",
+            "cells": [
+                { "ref": "A1", "value": "Paste-and-Play Report Template", "format": {"bold": true, "font_size": 16} },
+                { "ref": "A3", "value": "1. Paste your data into the Data sheet."},
+                { "ref": "A4", "value": "2. Ensure the data matches the required format and columns."},
+                { "ref": "A5", "value": "3. Use the generated tables and charts in other sheets for analysis."},
+                { "ref": "A6", "value": "4. Save your workbook after making changes."}
+            ]
+        },
+        {
+            "name": "Data",
+            "type": "data",
+            "source": "primary",
+            "start_row": 0,
+            "start_col": 0,
+            "freeze_panes": {"rows": 1, "cols": 0},
+            "header_format": {
+                "bold": true,
+                "font_color": "#FFFFFF",
+                "bg_color": "#1F4E78",
+                "alignment": {"horizontal": "center", "vertical": "center"},
+                "border": {"style": "thin", "color": "#000000"}
+            },
+            "data_format": {
+                "alignment": {"horizontal": "left", "vertical": "center"},
+                "border": {"style": "thin", "color": "#000000"}
+            },
+            "column_widths": {
+                "Region": 15,
+                "Business Unit": 20,
+                "Client": 25,
+                "Policy ID": 20,
+                "Date": 15,
+                "Status": 15,
+                "Revenue": 15,
+                "Units": 10,
+                "Margin %": 12,
+                "Notes": 30,
+                "Revenue per Unit": 20
+            },
+            "validation": {
+                "required_columns": ["Region", "Business Unit", "Policy ID", "Date", "Status", "Revenue", "Units"]
+            },
+            "table": {
+                "name": "DataTable",
+                "style": "Table Style Medium 2",
+                "show_totals": true,
+                "totals_row_function": {
+                    "Revenue": "sum",
+                    "Units": "sum",
+                    "Margin %": "average",
+                    "Revenue per Unit": "average"
+                }
+            }
+        },
+        {
+            "name": "Summary",
+            "type": "calc",
+            "cells": [
+                {"ref": "A1", "value": "Metric", "format": {"bold": true}},
+                {"ref": "B1", "value": "Value", "format": {"bold": true}},
+                {"ref": "A2", "value": "Total Revenue"},
+                {"ref": "B2", "formula": "=SUM(DataTable[Revenue])", "format": {"num_format": "#,##0.00"}},
+                {"ref": "A3", "value": "Total Units"},
+                {"ref": "B3", "formula": "=SUM(DataTable[Units])", "format": {"num_format": "#,##0"}},
+                {"ref": "A4", "value": "Average Margin %"},
+                {"ref": "B4", "formula": "=AVERAGE(DataTable[Margin %])", "format": {"num_format": "0.00%"}},
+                {"ref": "A5", "value": "Average Revenue per Unit"},
+                {"ref": "B5", "formula": "=AVERAGE(DataTable[Revenue per Unit])", "format": {"num_format": "#,##0.00"}}
+            ],
+           "conditional_formats": [
+                {
+                    "range": "B2:B5",
+                    "options": {
+                        "type": "data_bar",
+                        "color": "#5B9BD5"
+                    }
+                }
+           ] 
+        },
+       {
+            "name": "Dashboard",
+            "type": "chart",
+            "charts": [
+                {
+                    "type": "column",
+                    "title": "Revenue by Metric",
+                    "cell": "A1",
+                    "series": [
+                        {
+                            "name": "=Summart!$B$1",
+                            "categories": "=Summary!$A$2:$A$5"
+                        }
+                    ]
+                }
+            ]
+        }     
+    ],
+    "formula_patterns": {
+        "table_references": true,
+        "named_ranges": [],
+        "cross_sheet_refs": true
+    },
+    "stype_library": {
+        "title": {"font_size": 16, "bold": true, "font_color": "#1F1F1F"},
+        "section_header": {"bold": true, "bg_color": "#D9E1F2", "border": 1},
+        "body": {"border": 1, "alignment": {"horizontal": "left", "vertical": "center"}}
+    }
+}
